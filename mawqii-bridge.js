@@ -142,13 +142,29 @@ window.BRIDGE = (function () {
   }
   function hash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return 'imp' + Math.abs(h).toString(36); }
 
+  function parseWhen(raw, epoch) {
+    if (epoch && isFinite(+epoch) && +epoch > 1e9) {
+      const n = +epoch;
+      const d = new Date(n > 1e12 ? n : n * 1000);
+      if (!isNaN(d.getTime())) return d;
+    }
+    const s = String(raw || '').trim();
+    if (!s) return null;
+    let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+    m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})(?:[ T](\d{1,2}):(\d{2}))?/);
+    if (m) { let y = +m[3]; if (y < 100) y += 2000; return new Date(y, +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)); }
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
   async function saveRows(rows) {
     const s = S();
     const have = {}; s.logs.forEach(l => have[l.id] = true);
     let added = 0, skipped = 0;
     rows.forEach(r => {
       const type = mapType(r.type, r.note);
-      const when = r.date ? new Date(r.date) : new Date();
+      const when = parseWhen(r.date, r.epoch) || new Date(NaN);
       if (isNaN(when.getTime())) { skipped++; return; }
       const id = hash([r.child, when.toISOString(), r.type, r.amount, r.unit, r.note].join('|'));
       if (have[id]) { skipped++; return; }
@@ -190,7 +206,8 @@ window.BRIDGE = (function () {
       presets: window.MawqiiPresets.forApp(APP_ID),
       targets: [
         { key: 'child', label: 'الطفل', type: 'text', aliases: ['child', 'baby', 'profile', 'name', 'الطفل', 'الاسم'] },
-        { key: 'date', label: 'التاريخ والوقت', type: 'date', required: true, aliases: ['date', 'start', 'time', 'التاريخ', 'الوقت'] },
+        { key: 'date', label: 'التاريخ والوقت', type: 'text', required: true, aliases: ['date', 'start', 'start date/time', 'time', 'التاريخ', 'الوقت'] },
+        { key: 'epoch', label: 'التاريخ بالثواني (لو موجود)', type: 'number', aliases: ['start date/time (epoch)', 'epoch', 'timestamp'] },
         { key: 'type', label: 'النوع', type: 'text', required: true, aliases: ['type', 'activity', 'event', 'النوع', 'النشاط'] },
         { key: 'amount', label: 'الكمية أو المدة', type: 'number', aliases: ['amount', 'quantity', 'volume', 'value', 'الكمية', 'المدة'] },
         { key: 'unit', label: 'الوحدة', type: 'text', aliases: ['unit', 'units', 'الوحدة'] },
