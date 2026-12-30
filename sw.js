@@ -1,5 +1,5 @@
 /* كاش بإصدار — كل نشر بيغيّر الرقم فالتطبيق بيحدّث نفسه */
-var CACHE = 'sijil-v1';
+var CACHE = 'sijil-v2';
 var FILES = ['./', './index.html', './styles.css', './app.js', './data.js', './who-data.js', './charts.js', './report.js',
   './mawqii-data.js', './mawqii-import.js', './mawqii-presets.js', './mawqii-bridge.js',
   './vendor/jspdf.umd.min.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
