@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>برومبت بناء «سجل الرضيع»</title>
+<style>
+body{margin:0;background:#fbf7f2;color:#241d1b;font-family:"SF Arabic","Noto Kufi Arabic","Cairo",system-ui,sans-serif;line-height:1.8}
+main{max-width:760px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:28px;margin:0 0 6px}h2{font-size:20px;margin:34px 0 8px;color:#1f6f5c}
+p,li{font-size:16px}code{background:#f1e9e2;padding:1px 6px;border-radius:6px;font-size:14px}
+pre{background:#fff;border:1px solid #ece3db;border-radius:14px;padding:14px;overflow:auto;font-size:13px;direction:ltr;text-align:left}
+.box{background:#fff;border:1px solid #ece3db;border-radius:16px;padding:16px 18px;margin:14px 0}
+.muted{color:#6f625c;font-size:14px}
+a{color:#1f6f5c}
+</style></head><body><main>
+<h1>برومبت بناء «سجل الرضيع»</h1>
+<p class="muted">آخر تحديث: ٣٠ ديسمبر ٢٠٢٦ — التطبيق كله من الملف ده.</p>
+<div class="box"><p><b>الهدف:</b> تطبيق ويب (PWA) مجاني لمتابعة الرضيع من الولادة لحد ٣–٤ سنين: رضاعة، حفاضات، نوم، نمو، تطعيمات، وأم. كل حاجة على الجهاز: مفيش حساب، مفيش سيرفر، مفيش إعلانات، ويعمل بدون إنترنت بعد أول فتح.</p></div>
+
+<h2>١) القاعدة</h2>
+<ul>
+<li>HTML + CSS + JavaScript خالص، من غير أي framework ولا build step.</li>
+<li>التخزين: <code>localStorage</code> بمفتاح <code>sijil.v1</code>، والشكل <code>{baby, logs, caregivers, vaccines, mother, milestones, settings}</code>.</li>
+<li>عربي RTL، أرقام عربية، خطوط النظام (مفيش خطوط من النت).</li>
+<li>Service worker بكاش بإصدار (<code>sijil-v1</code>) عشان كروم يعرض «تثبيت».</li>
+</ul>
+
+<h2>٢) الشاشات</h2>
+<ul>
+<li><b>الرئيسية:</b> آخر رضعة/حفاضة/نوم، توقع النوم، علامات الأمان، تسجيل سريع، ملخص اليوم.</li>
+<li><b>السجل:</b> كل الأحداث مجمّعة باليوم مع فلتر بالنوع، وتعديل/مسح.</li>
+<li><b>النمو:</b> منحنيات WHO للوزن والطول ومحيط الرأس + المئين + المراحل.</li>
+<li><b>التطعيمات:</b> جدول وزارة الصحة المصري محسوب من تاريخ الميلاد.</li>
+<li><b>الأم:</b> نومها، مودها، ومقياس إدنبرة.</li>
+<li><b>وضع الليل:</b> شاشة حمرا خافتة، زرار واحد كبير للرضعة، تبديل الناحية، وحفاضة.</li>
+</ul>
+
+<h2>٣) الأرقام والمصادر (إلزامية)</h2>
+<ul>
+<li>منحنيات النمو: LMS من جداول منظمة الصحة العالمية (0–60 شهر) — <a href="https://www.who.int/tools/child-growth-standards/standards">who.int</a>. المئين من z = ((X/M)^L − 1)/(L·S).</li>
+<li>حفاضات مبلولة: من اليوم الخامس ٦ على الأقل في ٢٤ ساعة (NHS).</li>
+<li>عدد الرضعات: ٨ على الأقل في ٢٤ ساعة للرضيع في الشهر الأول (AAP).</li>
+<li>حرارة ٣٨° أو أكتر قبل ٣ شهور: اتصال بالدكتور فورًا (AAP).</li>
+<li>نزول وزن أكتر من ١٠٪ عن وزن الولادة: متابعة طبية (Stanford Newborn Nursery).</li>
+<li>تطعيمات: الجدول القومي المصري كما نشرته يونيسف مصر (جرعة صفرية كبدي ب، BCG وشلل صفرية في الشهر الأول، ٢ و٤ و٦ شهور خماسي وشلل، ٩ شهور شلل، ١٢ شهر MMR وفيتامين أ، ١٨ شهر منشطة وثلاثي وMMR).</li>
+<li>اكتئاب ما بعد الولادة: مقياس إدنبرة (Cox وآخرين ١٩٨٧)، ١٠ بنود، الحدود ١٠ و١٣، والبند ١٠ عن إيذاء النفس.</li>
+<li>كل علامة بتظهر باسم مصدرها، والتطبيق بيقول صريح إنه مش تشخيص.</li>
+</ul>
+
+<h2>٤) صيغة البيانات (ماوقعي)</h2>
+<p>التطبيق بيستخدم أساس <code>mawqii-data</code>: تصدير كل البيانات في ملف JSON واحد، واستيراد بإضافة مش مسح.</p>
+<pre>{
+  "format": "mawqii-data", "formatVersion": 1, "kind": "app",
+  "app": { "id": "babytracker", "number": "٨١", "name": "سجل الرضيع" },
+  "payload": { "sections": { "children": [], "growth": [], "milestones": [], "vaccines": [], "babylogs": [], "motherlog": [] } }
+}</pre>
+<ul>
+<li><code>children</code>: <code>{id,name,birthDate,sex}</code> — مشترك مع تطبيق كيدز.</li>
+<li><code>growth</code>: <code>{id,childId,date,weight,height,head}</code> — مشترك.</li>
+<li><code>milestones</code>: <code>{id,childId,date,title,note}</code> — مشترك.</li>
+<li><code>vaccines</code>: <code>{id,childId,date,name,done}</code> — مشترك.</li>
+<li><code>babylogs</code> و<code>motherlog</code>: أقسام خاصة بالتطبيق ده (أحداث الرضاعة والنوم والحفاضات، وسجل الأم).</li>
+</ul>
+
+<h2>٥) الاستيراد من التطبيقات القديمة</h2>
+<p><code>MawqiiImport.open()</code> مع presets: <code>nara</code>، <code>huckleberry</code>، <code>babytracker</code>، <code>babydaybook</code>، <code>talli</code>. الأعمدة بتتظبط بالاسم مش بالترتيب، الضبط بيتحفظ لكل ملف، والمعاينة بتقول هيدخل كام صف وهيتشال كام وليه قبل أي حفظ. الأعمدة المستهدفة: الطفل، التاريخ، النوع، الكمية/المدة، الوحدة، ملاحظة، تاريخ الميلاد.</p>
+<p class="muted">ملاحظة أمانة: ضبط الأعمدة الجاهز لـNara مبني على ملفهم الحقيقي؛ الأربعة التانية أفضل تقدير عندنا، وشاشة الضبط هي اللي بتخليها مضمونة.</p>
+
+<h2>٦) الملفات</h2>
+<pre>index.html · styles.css · app.js · data.js · who-data.js · charts.js · report.js
+mawqii-data.js · mawqii-import.js · mawqii-presets.js · mawqii-bridge.js
+vendor/jspdf.umd.min.js · sw.js · manifest.webmanifest · icons/</pre>
+<p class="muted">تقرير الدكتور: صفحات مرسومة على canvas (عشان العربي يطلع صح) وبعدين تتجمّع PDF بـjsPDF، من غير أي سيرفر.</p>
+<p><a href="./">افتح التطبيق</a></p>
+</main></body></html>
