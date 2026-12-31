@@ -252,10 +252,15 @@ function render() {
 }
 function applyTheme() {
   const night = S.settings.theme === 'night';
-  document.documentElement.setAttribute('data-theme', night ? 'night' : 'light');
+  const base = (window.__appPolicy && window.__appPolicy.resolved()) || 'light';
+  document.documentElement.setAttribute('data-theme', night ? 'night' : base);
   const meta = document.querySelector('meta[name=theme-color]');
-  if (meta) meta.setAttribute('content', night ? '#080404' : '#fbf7f2');
+  if (meta) meta.setAttribute('content', night ? '#080404' : (base === 'dark' ? '#12100e' : '#fbf7f2'));
 }
+/* لو المستخدم اختار ثيم من لوحة «المظهر والتثبيت»، وضع الليل بيتقفل عشان الثيم يبان */
+window.__appThemeHook = function (t) {
+  if (S.settings && S.settings.theme === 'night' && t !== 'night') { S.settings.theme = 'auto'; save(); }
+};
 function headerHTML() {
   const name = S.baby.name || 'الرضيع';
   return `<div class="top">
