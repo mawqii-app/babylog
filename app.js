@@ -849,7 +849,7 @@ function saveBaby() {
 }
 function doReport() {
   if (!S.baby.dob) { toast('سجل تاريخ الميلاد الأول'); return; }
-  try { window.REPORT.generate(S); toast('بيتجهز التقرير...'); } catch (e) { toast('مش عارف أعمل التقرير: ' + e.message); }
+  try { toast('بيتجهز التقرير...'); Promise.resolve(window.REPORT.generate(S)).catch(function (e) { toast('مش عارف أعمل التقرير: ' + e.message); }); } catch (e) { toast('مش عارف أعمل التقرير: ' + e.message); }
 }
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; });

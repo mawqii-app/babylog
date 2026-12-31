@@ -147,9 +147,26 @@ window.REPORT = (function () {
     return c;
   }
 
-  function generate(S) {
-    const jsPDF = (window.jspdf || {}).jsPDF;
-    if (!jsPDF) throw new Error('PDF غير متاح');
+  let pdfLoading = null;
+  function loadPdf() {
+    if (window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+    if (!pdfLoading) {
+      pdfLoading = new Promise(function (res, rej) {
+        var s = document.createElement('script');
+        s.src = 'vendor/jspdf.umd.min.js';
+        s.onload = function () {
+          if (window.jspdf && window.jspdf.jsPDF) res(window.jspdf.jsPDF);
+          else rej(new Error('PDF غير متاح'));
+        };
+        s.onerror = function () { pdfLoading = null; rej(new Error('مش عارف يحمّل ملف الـPDF — اتأكد إن فيه نت')); };
+        document.head.appendChild(s);
+      });
+    }
+    return pdfLoading;
+  }
+
+  async function generate(S) {
+    const jsPDF = await loadPdf();
     const rows = weekData(S);
     const p1 = drawPage1(S, rows), p2 = drawPage2(S);
     const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
@@ -160,5 +177,5 @@ window.REPORT = (function () {
     doc.save(name);
     return name;
   }
-  return { generate, weekData };
+  return { generate, weekData, loadPdf: loadPdf };
 })();
