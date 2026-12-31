@@ -10,6 +10,9 @@ const H = 3600e3, MIN = 60e3, DAY = 864e5;
 
 // ---------- التخزين ----------
 const KEY = 'sijil.v1';
+let logDays = 3;          // كام يوم من السجل يترسموا أول مرة (الباقي مع التمرير)
+const LOG_DAYS_STEP = 3;
+let logObserver = null;
 const DEFAULT = () => ({
   v: 1,
   baby: { name: '', sex: 'm', dob: '', birthWeight: null, birthLength: null, birthHead: null, gaWeeks: null },
@@ -249,6 +252,20 @@ function render() {
   $('#app').innerHTML = headerHTML() + html + timerHTML();
   renderNav(view);
   if (view === 'growth') drawGrowthChart();
+  if (view === 'log') armLogMore();
+}
+/* السجل بيترسم ٣ أيام الأول، وكل ما تقرب من آخر الصفحة يزيد ٣ كمان */
+function armLogMore() {
+  const el = $('#logMore'); if (!el) return;
+  if (logObserver) { logObserver.disconnect(); logObserver = null; }
+  if (typeof IntersectionObserver !== 'function') { logDays = 999; render(); return; }
+  logObserver = new IntersectionObserver(es => {
+    if (!es.some(e => e.isIntersecting)) return;
+    logObserver.disconnect(); logObserver = null;
+    logDays += LOG_DAYS_STEP;
+    render();
+  }, { rootMargin: '800px 0px' });
+  logObserver.observe(el);
 }
 function applyTheme() {
   const night = S.settings.theme === 'night';
@@ -399,7 +416,8 @@ function viewLog() {
   const groups = {};
   logs.slice(0, 300).forEach(l => { const k = dayKey(l.t); (groups[k] = groups[k] || []).push(l); });
   const today = dayKey(new Date()), yest = dayKey(new Date(Date.now() - DAY));
-  const keys = Object.keys(groups).sort().reverse();
+  const allKeys = Object.keys(groups).sort().reverse();
+  const keys = allKeys.slice(0, logDays);
   const body = keys.map(k => {
     const label = k === today ? 'النهارده' : k === yest ? 'امبارح' : fmtDate(k);
     const items = groups[k].map(l => `<div class="ev" data-act="openLog" data-id="${l.id}">
@@ -409,7 +427,8 @@ function viewLog() {
     return `<div class="day"><span>${label}</span><span>${arNum(groups[k].length)} حدث</span></div><div class="card" style="padding:6px 16px">${items}</div>`;
   }).join('');
   return `<div class="chips">${types.map(t => `<button class="chip ${filter === t ? 'on' : ''}" data-act="filter" data-type="${t}">${t === 'all' ? 'الكل' : TYPE_LABEL[t]}</button>`).join('')}</div>
-    ${keys.length ? body : '<div class="empty">مفيش أحداث لسه.<br>ابدأ بتسجيل رضعة أو حفاضة من الرئيسية.</div>'}`;
+    ${keys.length ? body : '<div class="empty">مفيش أحداث لسه.<br>ابدأ بتسجيل رضعة أو حفاضة من الرئيسية.</div>'}
+    ${allKeys.length > keys.length ? '<div id="logMore" aria-hidden="true" style="height:1px"></div>' : ''}`;
 }
 
 // ---------- النمو ----------
@@ -748,7 +767,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const act = el.dataset.act;
   switch (act) {
-    case 'nav': S.view = el.dataset.view; render(); window.scrollTo(0, 0); break;
+    case 'nav': S.view = el.dataset.view; if (S.view === 'log') logDays = 3; render(); window.scrollTo(0, 0); break;
     case 'night': {
       const on = S.settings.theme !== 'night';
       S.settings.theme = on ? 'night' : 'auto'; save(); applyTheme(); render(); nightOverlay(on); break;
@@ -767,7 +786,7 @@ document.addEventListener('click', e => {
     case 'saveLog': saveLog(el.dataset.type); break;
     case 'openLog': openLogSheet(el.dataset.id); break;
     case 'delLog': delLog(el.dataset.id); closeSheet(); render(); toast('اتمسح'); break;
-    case 'filter': S.logFilter = el.dataset.type; render(); break;
+    case 'filter': S.logFilter = el.dataset.type; logDays = 3; render(); break;
     case 'metric': S.growthMetric = el.dataset.metric; render(); break;
     case 'toggleVac': { const id = el.dataset.id; if (S.vaccines[id]) delete S.vaccines[id]; else S.vaccines[id] = new Date().toISOString(); save(); render(); break; }
     case 'voice': voiceSheet(); break;
